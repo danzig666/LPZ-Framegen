@@ -1,0 +1,9 @@
+LPZ HDR diag - sceVideoOutRegisterBuffers2 calls (cycle 1, boot3 state hdr=0)
+calls seen: 1
+
+[entry 0] call #1  return=0x891e0da (eboot+0x851e0da)
+  handle=1309671936 set=0 start=0 buffers=0xe7bee20 count=3 attr=0x7ee882e10 a7=0 a8=0 fmtbyte=24
+  attr dwords: 00000000 00000000 00000000 00000f00 00000870 00000000 00000000 00000000 22000000 81000704 00000000 00000000 00000000 00000000 00000000 00000000
+  rec 0: data=0x1055c20000 meta=0 r0=0 r1=0
+  rec 1: data=0x1057c00000 meta=0 r0=0 r1=0
+  rec 2: data=0x200200000 meta=0 r0=0 r1=0

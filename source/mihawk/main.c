@@ -86,7 +86,7 @@ static void image_desc(uint32_t *d, int img, int k) {
     tdesc(d, g_gen, 3840, 2160, 1, g_disp_fmt, 27);
   } else {
     const struct mp_image *im = &MP_IMAGES[img];
-    tdesc(d, img_addr(img), im->w, im->h, im->layers, im->fmt, 0);
+    tdesc(d, img_addr(img), im->w, im->h, im->layers, im->fmt == 56 && g_disp_fmt == 50 ? 50u : im->fmt, 0);
   }
 }
 /* tabela de um passe: S = 0x60 (T# em +0, S# em +0x50), I = 0x20, B = 0x10 */
@@ -350,6 +350,15 @@ static void pipe_publish(pid_t pid, struct mh_state *s) {
 static int ext_scan(pid_t pid, FILE *f);
 static uint32_t g_ext_cnt[2];
 static int ext_ready(void) { return g_ext_addr[0] && g_ext_addr[1] && g_ext_cnt[0] >= 30 && g_ext_cnt[1] >= 60; }
+#ifdef LPZ_HDR_ON
+/* HDR test: the loading screen's provisional textures can be 2304x1312. While still loading, wait instead of refusing;
+ * the hold loop checks the real size (the pipe's own limit) and rebuilds the tables once the game has loaded. */
+static int g_hold_rebuild;
+static int ext_size_ok(void) {
+  int small = g_lp == &LH50 || g_lp == &LG50 || g_lp == &MG;
+  return g_ext_w[0] <= (small ? 2304u : 2580u) && g_ext_h[0] <= (small ? 1296u : 1452u);
+}
+#endif
 static int lsfg_upload(pid_t pid, FILE *f, struct mh_state *s) {
   g_va = s->va; g_lp = LP_PIPES[s->pipe_kind - 1];
   g_vg_hold = 0;
@@ -358,6 +367,11 @@ static int lsfg_upload(pid_t pid, FILE *f, struct mh_state *s) {
     g_vg_hold = 1; fprintf(f, "vetores do jogo: esperando o jogo carregar (vetores %u, profundidade %u referencias)\n", g_ext_cnt[0], g_ext_cnt[1]);
     notify("LPZ Framegen: 60 FPS starts when the game finishes loading");
   }
+#ifdef LPZ_HDR_ON
+  if (g_lp->need_ext && g_vg_hold && g_ext_addr[0] && g_ext_addr[1] && !ext_size_ok()) {
+    fprintf(f, "vetores do jogo: provisional textures %ux%u while loading: waiting\n", g_ext_w[0], g_ext_h[0]); g_hold_rebuild = 1;
+  } else
+#endif
   if (g_lp->need_ext && (!g_ext_addr[0] || !g_ext_addr[1] || g_ext_w[0] > ((g_lp == &LH50 || g_lp == &LG50 || g_lp == &MG) ? 2304u : 2580u) || g_ext_h[0] > ((g_lp == &LH50 || g_lp == &LG50 || g_lp == &MG) ? 1296u : 1452u))) {
     fprintf(f, "vetores do jogo: texturas fora do previsto (%ux%u)\n", g_ext_w[0], g_ext_h[0]);
     /* a frame gen foi feita para ate 60% (2304x1296); acima disso (outro patch com Game tweaks Off) avisa em vez de sumir */
@@ -471,6 +485,32 @@ static void space_report(FILE *f, struct mh_state *s) {
 static uint64_t g_dp_good;   /* profundidade que ja mostrou conteudo com o jogo rodando: TRAVADA (nunca mais troca) */
 #define DP_KNOWN 0x105e820000ULL   /* a profundidade do jogo dirigindo (mesmo endereco em todas as sessoes; a outra e a do menu) */
 struct ext_c { uint64_t base; uint32_t fmt, sw, w, h, n, d[8]; };
+#ifdef LPZ_HDR_DIAG
+/* HDR diagnostic: every 2D descriptor (T#) found by the scan that is 4K or 3840x2176, or points at a display buffer,
+ * whatever its format, with its full 8 dwords (words 6/7 carry the compression/metadata fields) */
+static struct ext_c g_dg[192]; static int g_ndg;
+static void diag_note(const uint32_t *wv) {
+  uint32_t w1 = wv[1], w2 = wv[2], w3 = wv[3];
+  uint32_t fmt = (w1 >> 20) & 0x1ff, sw = (w3 >> 20) & 0x1f;
+  uint32_t w = ((w2 & 0x3fff) << 2 | w1 >> 30) + 1, h = ((w2 >> 14) & 0x3fff) + 1;
+  uint64_t base = ((uint64_t)wv[0] << 8) | ((uint64_t)(w1 & 0xff) << 40);
+  int disp = base && (base == g_game[0] || base == g_game[1] || (g_gen && base == g_gen));
+  if (!disp && !(w == 3840 && (h == 2160 || h == 2176))) return;
+  int j; for (j = 0; j < g_ndg; j++) if (g_dg[j].base == base && g_dg[j].fmt == fmt && !memcmp(g_dg[j].d + 4, wv + 4, 16)) { g_dg[j].n++; return; }
+  if (g_ndg < (int)(sizeof g_dg / sizeof g_dg[0])) { g_dg[g_ndg] = (struct ext_c){base, fmt, sw, w, h, 1, {0}}; memcpy(g_dg[g_ndg].d, wv, 32); g_ndg++; }
+}
+static void diag_report(FILE *f) {
+  fprintf(f, "diag: descritores 4K / buffers de tela (%d distintos):\n", g_ndg);
+  for (int j = 0; j < g_ndg; j++) {
+    const struct ext_c *c = &g_dg[j];
+    const char *who = c->base == g_game[0] ? " [TELA 0]" : c->base == g_game[1] ? " [TELA 1]" : (g_gen && c->base == g_gen) ? " [NOSSO]" : "";
+    fprintf(f, "  base=%#lx fmt=%u sw=%u %ux%u vezes=%u%s  T#:", c->base, c->fmt, c->sw, c->w, c->h, c->n, who);
+    for (int q = 0; q < 8; q++) fprintf(f, " %08x", c->d[q]);
+    fprintf(f, "\n");
+  }
+  g_ndg = 0;
+}
+#endif
 static int ext_scan(pid_t pid, FILE *f) {
   int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_VMMAP, pid}; size_t sz = 0;
   if (sysctl(mib, 4, NULL, &sz, NULL, 0)) return 0;
@@ -494,6 +534,9 @@ static int ext_scan(pid_t pid, FILE *f) {
         uint32_t w1 = wv[i + 1], w2 = wv[i + 2], w3 = wv[i + 3];
         if ((w3 >> 28) != 9) continue;
         uint32_t fmt = (w1 >> 20) & 0x1ff, sw = (w3 >> 20) & 0x1f;
+#ifdef LPZ_HDR_DIAG
+        diag_note(wv + i);
+#endif
         int col4k = (fmt == 56 || fmt == 50 || fmt == 36 || fmt == 71) && sw == 27;
         if (!((fmt == 29 && sw == 27) || (fmt == 22 && sw == 24) || col4k)) continue;
         uint32_t w = ((w2 & 0x3fff) << 2 | w1 >> 30) + 1, h = ((w2 >> 14) & 0x3fff) + 1;
@@ -549,6 +592,9 @@ static int ext_scan(pid_t pid, FILE *f) {
   g_ext_addr[6] = 0;
   if (alt >= 0) { g_ext_addr[6] = c[alt].base; g_ext_w[6] = c[alt].w; g_ext_h[6] = c[alt].h; g_ext_sw[6] = c[alt].sw; for (int q = 0; q < 8; q++) g_ext_desc[6][q] = c[alt].d[q];
                   fprintf(f, "  outra candidata a profundidade: %#lx\n", g_ext_addr[6]); }
+#ifdef LPZ_HDR_DIAG
+  { static int reports; if (reports++ < 4) diag_report(f); else g_ndg = 0; }
+#endif
   return best[0] >= 0 || best[1] >= 0;
 }
 /* refaz as tabelas de descritores e as listas (depois de achar as texturas do jogo) */
@@ -591,7 +637,11 @@ static int cap_once(pid_t pid, FILE *f, struct mh_state *s, const char *pre, int
   usleep(quiet ? 60000 : 200000);
   static const char *nome0[8] = {"anterior", "atual", "gerado", "vetores", "profundidade", "x", "x", "x"};
   static const char *nome2[8] = {"anterior", "atual", "gerado", "cand0", "cand1", "cand2", "cand3", "x"};
+#ifdef LPZ_HDR_TEST
+  static const char *nome3[8] = {"anterior", "atual", "gerado", "gerado_zoom", "hud", "hud_zoom", "x", "x"};
+#else
   static const char *nome3[8] = {"anterior", "atual", "gerado", "gerado_zoom", "profundidade", "vetores", "x", "x"};
+#endif
   static const char *nome1[8] = {"anterior", "atual", "vetores", "profundidade", "prof_anterior", "x", "x", "x"};
   const char *const *nome = lp == &LPCAP ? nome1 : (lp == &LG50 || lp == &MG) ? nome3 : (lp == &VGP || lp == &LH50) ? nome2 : nome0;
   uint8_t *b = malloc(2304 * 1296 * 4); if (!b) return 0;
@@ -612,20 +662,25 @@ static void capture(pid_t pid, FILE *f, struct mh_state *s) {
   if (cap_once(pid, f, s, pre, 0)) notify("LPZ Framegen: frames captured");
 }
 /* gravacao (diagnostico): 60 capturas, uma por segundo, em /data/lpz/rec/NN_*.rgba */
-static void record(pid_t pid, FILE *f, struct mh_state *s) {
-  mkdir("/data/lpz/rec", 0777);
-  notify("LPZ Framegen: recording 60 s");
+static void record_n(pid_t pid, FILE *f, struct mh_state *s, int n) {
+  char dir[48] = "/data/lpz/rec";
+#ifdef LPZ_HDR_TEST
+  snprintf(dir, sizeof dir, "/data/lpz/rec_%s%s%s", g_disp_fmt == 50 ? "hdr" : "sdr", access("/data/lpz/noguard", F_OK) ? "" : "_noguard", access("/data/lpz/nohud", F_OK) ? "" : "_nohud");
+#endif
+  mkdir(dir, 0777);
+  notify(n == 60 ? "LPZ Framegen: recording 60 s" : "LPZ HDR test: recording 15 s, keep driving (turns, near buildings)");
   fprintf(f, "gravacao: comeco\n");
   struct timespec t0, tn; clock_gettime(CLOCK_MONOTONIC, &t0);
   int ok = 0;
-  for (int i = 0; i < 60; i++) {
-    char pre[64]; snprintf(pre, sizeof pre, "/data/lpz/rec/%02d_", i);
+  for (int i = 0; i < n; i++) {
+    char pre[64]; snprintf(pre, sizeof pre, "%s/%02d_", dir, i);
     ok += cap_once(pid, f, s, pre, 1);
     for (;;) { clock_gettime(CLOCK_MONOTONIC, &tn); if ((tn.tv_sec - t0.tv_sec) * 1000 + (tn.tv_nsec - t0.tv_nsec) / 1000000 >= (i + 1) * 1000) break; usleep(20000); }
   }
-  fprintf(f, "gravacao: %d de 60 capturas\n", ok);
+  fprintf(f, "gravacao: %d de %d capturas\n", ok, n);
   notify("LPZ Framegen: recording finished");
 }
+static void record(pid_t pid, FILE *f, struct mh_state *s) { record_n(pid, f, s, 60); }
 /* tempo na GPU da nossa lista (relogio da GPU gravado no comeco, antes da montagem e no fim) */
 static uint64_t g_ts_last0, g_ts_n, g_ts_sum, g_ts_max, g_ts_cmp_sum, g_ts_per_sum, g_ts_per_n;
 static void gpu_time_sample(pid_t pid, struct mh_state *s) {
@@ -664,6 +719,51 @@ static int pipe_switch(pid_t pid, FILE *f, struct mh_state *s, uint32_t kind) {
   return ok;
 #undef SETF
 }
+#ifdef LPZ_HDR_DIAG
+/* HDR diagnostic (read only): the game's display-buffer records, the bytes around its format byte, and statistics of
+ * the display buffers' contents (packed 2:10:10:10 shows up as top bytes >= 0xc0 that vary; RGBA8 as 0xff alpha) */
+static void hdr_buf_stats(pid_t pid, FILE *f, const char *name, uint64_t va) {
+  if (!va) { fprintf(f, "  %s: sem endereco\n", name); return; }
+  const uint32_t len = 256 * 1024; uint32_t *w = malloc(len); if (!w) return;
+  uint64_t at = va + 3840ULL * 4 * 1080;                     /* meio da imagem */
+  if (kernel_proc_copyout(pid, at, w, len)) { fprintf(f, "  %s %#lx: leitura falhou\n", name, va); free(w); return; }
+  uint32_t n = len / 4, ge_c0 = 0, ff = 0, zero = 0, same = 0, top_seen[256] = {0}, ntop = 0;
+  for (uint32_t i = 0; i < n; i++) {
+    uint32_t t = w[i] >> 24; ge_c0 += t >= 0xc0; ff += t == 0xff; zero += w[i] == 0; same += i && w[i] == w[i - 1];
+    if (!top_seen[t]++) ntop++;
+  }
+  fprintf(f, "  %s %#lx: topo>=0xc0 %.1f%%, topo=0xff %.1f%%, palavras zero %.1f%%, iguais a anterior %.1f%%, bytes de topo distintos %u\n",
+          name, va, 100.0 * ge_c0 / n, 100.0 * ff / n, 100.0 * zero / n, 100.0 * same / n, ntop);
+  for (int b = 0; b < 4; b++) {                               /* 4 blocos de 256 B espalhados */
+    const uint32_t *p = w + b * (n / 4);
+    fprintf(f, "    bloco %d:", b); for (int q = 0; q < 8; q++) fprintf(f, " %08x", p[q]); fprintf(f, "\n");
+  }
+  free(w);
+}
+static void hdr_probe(pid_t pid, FILE *f, const uint32_t *gst) {
+  fprintf(f, "\ndiag: estado do 3o buffer (boot3):"); for (int i = 0; i < 11; i++) fprintf(f, " %08x", gst[i]); fprintf(f, "\n");
+  uint64_t rec[16]; kernel_proc_copyout(pid, BASE + 0xE3BEE20, rec, sizeof rec);
+  for (int i = 0; i < 4; i++) fprintf(f, "diag: registro de tela %d: data=%#lx meta=%#lx r0=%#lx r1=%#lx\n", i, rec[i * 4], rec[i * 4 + 1], rec[i * 4 + 2], rec[i * 4 + 3]);
+  uint32_t fa[32]; kernel_proc_copyout(pid, BASE + 0xE7BBA60, fa, sizeof fa);
+  fprintf(f, "diag: eboot+0xE7BBA60 (formato em +0x34):"); for (int i = 0; i < 32; i++) fprintf(f, "%s%08x", i % 8 ? " " : "\n    ", fa[i]); fprintf(f, "\n");
+  hdr_buf_stats(pid, f, "tela 0", g_game[0]);
+  hdr_buf_stats(pid, f, "tela 1", g_game[1]);
+}
+static void hdr_scan_only(pid_t pid, FILE *f) {
+  notify("LPZ Framegen DIAG: HDR scan running (about 3 minutes) - load into the game and drive");
+  for (int pass = 0; pass < 4 && find_game() == pid; pass++) {
+    if (pass) for (int t = 0; t < 50 && find_game() == pid; t++) sleep(1);
+    if (find_game() != pid) break;
+    fprintf(f, "\n=== diag HDR: varredura %d ===\n", pass);
+    for (int i = 0; i < 2; i++) g_game[i] = kernel_proc_getlong(pid, BASE + 0xE3BEE20 + i * 32);
+    uint32_t gst[11]; kernel_proc_copyout(pid, BASE + 0xE7C7F00, gst, sizeof gst);
+    hdr_probe(pid, f, gst);
+    ext_scan(pid, f);
+  }
+  fprintf(f, "\ndiag HDR: fim\n");
+  notify("LPZ Framegen DIAG: HDR scan finished - you can close the game");
+}
+#endif
 int main(void) {
   mkdir("/data/lpz", 0777); mkdir("/data/lpz/mh", 0777);
   FILE *f = fopen("/data/lpz/mihawk.txt", "w"); if (!f) return 1;
@@ -711,6 +811,10 @@ int main(void) {
   g_gen = *(uint64_t *)&gst[2]; s.gen_idx = (int32_t)gst[1];
   /* +0x24: registros de buffers depois do 1o; +0x28: vezes que o 3o buffer foi acrescentado de novo (boot3 da v1.1.2) */
   fprintf(f, "3o buffer: estado=%u indice=%u va=%#lx; registros extras=%u, 3o buffer acrescentado de novo=%u\n", gst[0], gst[1], g_gen, gst[9], gst[10]);
+#ifdef LPZ_HDR_DIAG
+  hdr_probe(pid, f, gst);
+  if (gst[0] == 3) { hdr_scan_only(pid, f); fclose(f); return 0; }   /* HDR: read only, nothing is written into the game */
+#endif
   if (gst[0] != 2 || !g_gen) { fclose(f); notify("LPZ Framegen: GTA VI was opened before LPZ. Close the game and open it again"); return 1; }
   /* quadro extra (experimento da Private, 4o buffer): so com o boot3 FOUR_BUF e /data/lpz/quadro_extra */
   s.gen_idx2 = -1;
@@ -748,7 +852,18 @@ int main(void) {
   for (i = 0; i < 50; i++) { usleep(100000); RD(); if (s.stage == 3 || s.stage < 0) break; }
   fprintf(f, "alocacao: stage=%d fmt=%d rc_alloc=%#x rc_map=%#x va=%#lx stg=%#lx\n", s.stage, s.fmt, s.rc_alloc, s.rc_map, s.va, s.stg);
   g_disp_fmt = s.fmt == 24 ? 50u : 56u;
+#ifdef LPZ_HDR_TEST
+  if (s.fmt == 24) fprintf(f, "HDR test: display buffers 10-bit (format 50), 8-bit colour images read/written as format 50\n");
+  fprintf(f, "HDR test: output %s, Guard %s\n", s.fmt == 24 ? "HDR" : "SDR", access("/data/lpz/noguard", F_OK) ? "on" : "OFF (/data/lpz/noguard)");
+  if (!access("/data/lpz/noguard", F_OK)) notify("LPZ HDR test: Guard is OFF for this session (/data/lpz/noguard)");
+  if (!access("/data/lpz/nohud", F_OK)) { fprintf(f, "HDR test: Guard without HUD layer (/data/lpz/nohud)\n"); notify("LPZ HDR test: Guard ignores the HUD layer this session (/data/lpz/nohud)"); }
+  if (0) {
+#elif defined(LPZ_HDR_ON)
+  if (s.fmt == 24) fprintf(f, "HDR: display buffers 10-bit (format 50); Guard without the HUD layer%s\n", access("/data/lpz/noguard", F_OK) ? "" : "; Guard OFF (/data/lpz/noguard)");
+  if (0) {
+#else
   if (s.fmt == 24) {   /* HDR: o jogo muda os buffers de tela (10 bits, comprimidos) e as texturas internas: nao liga */
+#endif
     fprintf(f, "HDR ligado: frame gen nao suportada ainda\n");
     notify("LPZ Framegen: 60 FPS doesn't work with HDR yet. Turn off HDR in the PS5 settings");
   }
@@ -829,11 +944,20 @@ int main(void) {
       if (t == 30 && g_ib && s.gen_frames + s.solo_frames > 300) { remove("/data/lpz/ib_em_teste"); fprintf(f, "lista por ponteiro: ok\n"); }
       if (!access("/data/lpz/capturar", F_OK)) { remove("/data/lpz/capturar"); capture(pid, f, &s); RD(); }
       if (!access("/data/lpz/gravar", F_OK)) { remove("/data/lpz/gravar"); record(pid, f, &s); RD(); }
+#ifdef LPZ_HDR_TEST
+      { static int rec_done; if (!rec_done && !g_vg_hold && t_vg_on >= 0 && t >= t_vg_on + 20 && s.stage == 5) { rec_done = 1; record_n(pid, f, &s, 15); RD(); } }
+#endif
       if (t == 20 || (t > 0 && t % 120 == 0)) space_report(f, &s);
       if (g_vg_hold && s.stage == 5 && t % 5 == 0 && s.pipe_kind >= 1 && s.pipe_kind <= LP_NPIPES && LP_PIPES[s.pipe_kind - 1]->need_ext) {
         uint64_t a0 = g_ext_addr[0], a1 = g_ext_addr[1], a2 = g_ext_addr[2];
+#ifdef LPZ_HDR_ON
+        if (ext_scan(pid, f) && ext_ready() && ext_size_ok()) {
+          int r = (g_hold_rebuild || g_ext_addr[0] != a0 || g_ext_addr[1] != a1 || g_ext_addr[2] != a2) ? lsfg_rebuild(pid, f, &s) : 1;
+          if (r) g_hold_rebuild = 0;
+#else
         if (ext_scan(pid, f) && ext_ready() && g_ext_w[0] <= 2580 && g_ext_h[0] <= 1452) {
           int r = (g_ext_addr[0] != a0 || g_ext_addr[1] != a1 || g_ext_addr[2] != a2) ? lsfg_rebuild(pid, f, &s) : 1;
+#endif
           if (r) { g_vg_hold = 0; apply_live(pid); t_vg_on = t; fprintf(f, "t=%d vetores do jogo prontos: frame gen ligada\n", t);
                    notify("LPZ Framegen: 60 FPS is on. Menu: hold L1 + R1 + Right"); }
         }
@@ -842,7 +966,11 @@ int main(void) {
       if (!g_vg_hold && t_vg_on >= 0 && (t == t_vg_on + 30 || t == t_vg_on + 120) && s.stage == 5 && s.pipe_kind >= 1 && s.pipe_kind <= LP_NPIPES && LP_PIPES[s.pipe_kind - 1]->need_ext) {
         uint64_t a0 = g_ext_addr[0], a1 = g_ext_addr[1], a2 = g_ext_addr[2];
         fprintf(f, "t=%d nova busca das texturas do jogo\n", t);
+#ifdef LPZ_HDR_ON
+        if (ext_scan(pid, f) && (g_ext_addr[0] != a0 || g_ext_addr[1] != a1 || g_ext_addr[2] != a2) && ext_size_ok()) {
+#else
         if (ext_scan(pid, f) && (g_ext_addr[0] != a0 || g_ext_addr[1] != a1 || g_ext_addr[2] != a2) && g_ext_w[0] <= 2580 && g_ext_h[0] <= 1452) {
+#endif
           int r = lsfg_rebuild(pid, f, &s); fprintf(f, "  texturas mudaram: tabelas e listas refeitas ok=%d\n", r);
         }
         RD();

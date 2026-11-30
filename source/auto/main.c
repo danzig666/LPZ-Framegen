@@ -71,6 +71,47 @@ static int unlocker_running(void) {
     if (strstr(ki->ki_comm, "gtavi_fps") || strstr(ki->ki_comm, "unlockfps")) { found = 1; break; } }
   free(buf); return found;
 }
+#ifdef LPZ_HDR_DIAG
+/* HDR diagnostic: decodes the registration log the boot3 logger keeps in the game (see boot3/mkcave_diag.py) */
+#define DIAG_LOG_VA (BASE + 0xE7C6000)
+#define DIAG_ENTRY 0x1a0
+static void diag_dump_reg(pid_t pid, int ciclo, int hdr) {
+  static uint8_t page[0x1000], last[0x1000];
+  if (kernel_proc_copyout(pid, DIAG_LOG_VA, page, sizeof page)) return;
+  if (!memcmp(page, last, sizeof page)) return;
+  memcpy(last, page, sizeof page);
+  FILE *o = fopen("/data/lpz/hdrdiag_reg.txt", "w"); if (!o) return;
+  uint32_t n = *(uint32_t *)page;
+  fprintf(o, "LPZ HDR diag - sceVideoOutRegisterBuffers2 calls (cycle %d, boot3 state hdr=%d)\n", ciclo, hdr);
+  fprintf(o, "calls seen: %u\n", n);
+  uint32_t ne = n < 8 ? n : 8;
+  for (uint32_t i = 0; i < ne; i++) {
+    const uint64_t *e = (const uint64_t *)(page + 0x40 + i * DIAG_ENTRY);
+    fprintf(o, "\n[entry %u] call #%lu  return=%#lx (eboot+%#lx)\n", i, e[10], e[0], e[0] - BASE);
+    fprintf(o, "  handle=%ld set=%ld start=%ld buffers=%#lx count=%ld attr=%#lx a7=%#lx a8=%#lx fmtbyte=%lu\n",
+            (long)(int32_t)e[1], (long)(int32_t)e[2], (long)(int32_t)e[3], e[4], (long)(int32_t)e[5], e[6], e[7], e[8], e[9]);
+    const uint32_t *a = (const uint32_t *)(page + 0x40 + i * DIAG_ENTRY + 0x60);
+    fprintf(o, "  attr dwords:"); for (int q = 0; q < 16; q++) fprintf(o, " %08x", a[q]); fprintf(o, "\n");
+    uint32_t c = (uint32_t)e[5]; if (c > 8) c = 8;
+    const uint64_t *r = (const uint64_t *)(page + 0x40 + i * DIAG_ENTRY + 0xa0);
+    for (uint32_t k = 0; k < c; k++) fprintf(o, "  rec %u: data=%#lx meta=%#lx r0=%#lx r1=%#lx\n", k, r[k * 4], r[k * 4 + 1], r[k * 4 + 2], r[k * 4 + 3]);
+  }
+  fclose(o);
+}
+#endif
+#ifdef LPZ_HDR_TEST
+/* HDR test in two steps, one game session each (state in /data/lpz/hdr_test.txt):
+ * step 1 = only the 3rd display buffer (no frame gen), step 2 = frame gen. "<n>-start" is written when a step
+ * begins and "<n>-ok" once the game has closed and this launcher is still alive, so a freeze shows up as a step
+ * that started and never finished. */
+#define HDR_TEST_FILE "/data/lpz/hdr_test.txt"
+static void hdr_test_get(char *st, size_t n) {
+  st[0] = 0; FILE *t = fopen(HDR_TEST_FILE, "r"); if (!t) return;
+  if (!fgets(st, (int)n, t)) st[0] = 0; fclose(t); st[strcspn(st, "\r\n")] = 0;
+}
+static void hdr_test_set(const char *st) { FILE *t = fopen(HDR_TEST_FILE, "w"); if (t) { fprintf(t, "%s\n", st); fclose(t); } }
+static int game_is_hdr(pid_t pid) { uint8_t b = 0; kernel_proc_copyout(pid, BASE + 0xE7BBA94, &b, 1); return b == 24; }
+#endif
 int main(void) {
   mkdir("/data/lpz", 0777);
   g_log = fopen("/data/lpz/auto.txt", "w");
@@ -93,6 +134,9 @@ int main(void) {
     /* rede de seguranca: o boot3 congela o jogo (SIGSTOP) para aplicar as correcoes; se ele cair no meio, o jogo
      * ficaria parado para sempre. Nos primeiros 30 s, manda SIGCONT a cada segundo (sem efeito se ja esta rodando). */
     int hdr = 0;
+#ifdef LPZ_HDR_TEST
+    int hdr_hdr_step = 0;
+#endif
     for (int t = 0; t < 600 && find_game() == pid; t++) {
       if (t >= 3 && t < 30) kill(pid, SIGCONT);
       uint32_t st = third_buffer_state(pid);
@@ -102,9 +146,34 @@ int main(void) {
     }
     snprintf(line, sizeof line, "ciclo %d: jogo pid=%d 3o buffer=%d hdr=%d", ciclo, pid, ok, hdr); logf2(line);
     if (hdr) {
+#ifdef LPZ_HDR_DIAG
+      /* the injector in its read-only HDR mode: probes the display buffers and scans the game's textures, then exits */
+      notify("LPZ Framegen DIAG: HDR on - recording diagnostics, play normally for 3 minutes");
+      sleep(8);
+      if (find_game() == pid) {
+        r = launch(elf_mihawk, elf_mihawk_end);
+        snprintf(line, sizeof line, "ciclo %d: diagnostico HDR disparado rc=%d", ciclo, r); logf2(line);
+      }
+#else
       notify("LPZ Framegen: 60 FPS doesn't work with HDR yet. Turn off HDR in the PS5 settings");
+#endif
     } else if (ok) {
       sleep(8);                                     /* deixa a abertura assentar */
+#ifdef LPZ_HDR_TEST
+      if (game_is_hdr(pid)) {
+        char st[32]; hdr_test_get(st, sizeof st);
+        int step = !strcmp(st, "1-start") ? 1 : 2;   /* step 1 passed already (2026-11-30): a lost or empty state file goes to step 2 */
+        if (!strcmp(st, "1-start") || !strcmp(st, "2-start")) {
+          snprintf(line, sizeof line, "ciclo %d: HDR test step %c did not finish last time", ciclo, st[0]); logf2(line);
+          notify(st[0] == '1' ? "LPZ HDR test: step 1 did not finish last time. Running it again" : "LPZ HDR test: step 2 did not finish last time. Running it again");
+          sleep(4);
+        }
+        hdr_hdr_step = step; hdr_test_set(step == 1 ? "1-start" : "2-start");
+        snprintf(line, sizeof line, "ciclo %d: HDR test step %d", ciclo, step); logf2(line);
+        if (step == 1) { notify("LPZ HDR test 1/2: 3rd buffer only, no frame gen. Play 1-2 minutes, then close the game"); goto wait_close; }
+        notify("LPZ HDR test 2/2: frame gen ON in HDR. Drive 2-3 minutes, then close the game");
+      }
+#endif
       if (find_game() == pid) {
         r = launch(elf_mihawk, elf_mihawk_end);
         snprintf(line, sizeof line, "ciclo %d: frame gen disparada rc=%d", ciclo, r); logf2(line);
@@ -113,8 +182,23 @@ int main(void) {
       notify("LPZ Framegen: couldn't start this time. Close GTA VI and open it again");
     }
     /* 3. espera o jogo fechar */
+#ifdef LPZ_HDR_TEST
+  wait_close:
+#endif
+#ifdef LPZ_HDR_DIAG
+    while (find_game() == pid) { diag_dump_reg(pid, ciclo, hdr); usleep(500000); }   /* often: the game may re-register while closing */
+#else
     while (find_game() == pid) sleep(2);
+#endif
     snprintf(line, sizeof line, "ciclo %d: jogo fechou", ciclo); logf2(line);
+#ifdef LPZ_HDR_TEST
+    if (hdr_hdr_step) {
+      hdr_test_set(hdr_hdr_step == 1 ? "1-ok" : "2-ok");
+      sleep(3);
+      notify(hdr_hdr_step == 1 ? "LPZ HDR test 1/2 finished OK. Start GTA VI again for step 2" : "LPZ HDR test 2/2 finished OK. Send /data/lpz to Claude");
+      hdr_hdr_step = 0;
+    }
+#endif
     sleep(2);
   }
   return 0;

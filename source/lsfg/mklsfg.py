@@ -18,6 +18,7 @@ C = 4 if QUALITY else 2
 NAME = os.environ.get('LSFG_NAME', 'LP')
 CAPTURE = os.environ.get('LSFG_CAP', '0') == '1'
 NONE = os.environ.get('LSFG_NONE', '0') == '1'
+RECZOOM = os.environ.get('LSFG_RECZOOM', '0') == '1'   # gravacao com o anterior e o atual em resolucao cheia (gera lsfg_pipe_<nome>_rec.h)
 MIHAWKG = os.environ.get('LSFG_MIHAWK', '0') == '1'  # MihawkGen + Guard (o MihawkGen gera no lugar do Lossless)
 GUARD = os.environ.get('LSFG_GUARD', '0') == '1' or MIHAWKG    # Lossless + Guard (confere e so corrige o pixel inventado)
 HYB = os.environ.get('LSFG_HYB', '0') == '1' or GUARD        # hibrido: Lossless + bordas refeitas com os vetores do jogo
@@ -288,6 +289,7 @@ if HYB:    # depois do generate do Lossless: so as bordas de profundidade sao re
     CAP = []
     REC = ((GAME_PREV, 0, 0, 6, 0), (GAME_CUR, 0, 0, 6, 0), (GAME_GEN, 0, 0, 6, 0), (GAME_GEN, 1600, 1300, 1, 0))
     if not MIHAWKG: REC += ((-21, 0, 0, 4, 2), (-20, 0, 0, 4, 1))       # profundidade e vetores do jogo (so no Lossless + Guard: memoria)
+    if RECZOOM: REC += ((-22, 0, 0, 6, 0), (-22, 1600, 1300, 1, 0))   # teste HDR: a camada do HUD que o Guard usa (inteira reduzida e o recorte)
     for ref, x0, y0, st, md in REC:
         CAP.append(IMG(640, 360, lin=True))
         passes.append(dict(k=K('reccol'), gx=cd(640, 8), gy=cd(360, 8), binds=[T(ref), S(CAP[-1])], mode=2, push=[x0 | (y0 << 16) | (md << 28) | (1 << 31), st], cap=1))
@@ -359,7 +361,7 @@ consts = b''.join(struct.pack('<IIIIIIfff III', 0, 0, fi, fis, 0, 0, 1.0 / FLOW_
 assert len(consts) == 48 * len(CONSTS)
 
 N = NAME
-with open(os.path.join(HERE, 'lsfg_pipe_%s.h' % N.lower()), 'w', newline='\n') as f:
+with open(os.path.join(HERE, 'lsfg_pipe_%s%s.h' % (N.lower(), '_rec' if RECZOOM else '')), 'w', newline='\n') as f:
     f.write('/* gerado por mklsfg.py - nao editar (LSFG %s, fluxo %.2f) */\n#pragma once\n#include <stdint.h>\n' % ('qualidade' if QUALITY else 'performance', FLOW_SCALE))
     f.write('#include "lsfg_types.h"\n')
     f.write('static const struct lp_kernel %s_KERNELS[] = {\n' % N + ''.join('  {%#x, %#x, %#x, %d, %d, %d, %d, %d}, /* %s */\n' % ((koff[i], k['rsrc1'], k['rsrc2']) + k['ls'] + (k['npush'], k['scratch'], k['sid'])) for i, k in enumerate(kernels)) + '};\n')

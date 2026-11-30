@@ -22,6 +22,8 @@
 #include <ps5/kernel.h>
 #ifdef FOUR_BUF
 #include "cave4.h"   /* versao Private: 3o e 4o buffer (quadro extra quando o jogo atrasa) */
+#elif defined(LPZ_HDR_ON)
+#include "cave_hdr.h"   /* HDR test: the 3rd buffer is added in HDR too (mkcave3.py with LPZ_CAVE_HDR=1) */
 #else
 #include "cave.h"
 #endif
@@ -68,6 +70,31 @@ static int write_code(pid_t pid, intptr_t addr, const void *buf, size_t len) {
   kernel_mprotect(pid, pg, n, old);
   return rc;
 }
+#ifdef LPZ_HDR_DIAG
+/* HDR diagnostic: logger on the sceVideoOutRegisterBuffers2 import stub (mkcave_diag.py). Only writes if the stub
+ * still jumps through the expected GOT slot, the logger area is empty code padding and the log page is all zero. */
+#include "cave_diag.h"
+static void diag_install(pid_t pid) {
+  uint8_t st[6]; kernel_proc_copyout(pid, DIAG_STUB, st, 6);
+  if (memcmp(st, DIAG_STUB_ORIG, 6)) {
+    fprintf(g_log, "diag: stub do registro diferente: %02x%02x%02x%02x%02x%02x - logger nao instalado\n", st[0], st[1], st[2], st[3], st[4], st[5]);
+    return;
+  }
+  uint8_t area[sizeof DIAG_CODE]; kernel_proc_copyout(pid, DIAG_LOGGER, area, sizeof area);
+  for (size_t i = 0; i < sizeof area; i++) if (area[i] != 0 && area[i] != 0xcc) {
+    fprintf(g_log, "diag: area do logger ocupada (byte %zu = %02x) - logger nao instalado\n", i, area[i]); return;
+  }
+  static uint8_t page[0x1000]; kernel_proc_copyout(pid, DIAG_LOG, page, sizeof page);
+  int nz = 0; for (size_t i = 0; i < sizeof page; i++) nz += page[i] != 0;
+  if (nz) { fprintf(g_log, "diag: pagina do log em uso (%d bytes nao zero) - logger nao instalado\n", nz); return; }
+  int r1 = write_code(pid, DIAG_LOGGER, DIAG_CODE, sizeof DIAG_CODE);
+  uint8_t c1[sizeof DIAG_CODE]; kernel_proc_copyout(pid, DIAG_LOGGER, c1, sizeof c1);
+  if (r1 || memcmp(c1, DIAG_CODE, sizeof c1)) { fprintf(g_log, "diag: falha ao escrever o logger rc=%d\n", r1); return; }
+  int r2 = write_code(pid, DIAG_STUB, DIAG_STUB_NEW, 6);
+  kernel_proc_copyout(pid, DIAG_STUB, st, 6);
+  fprintf(g_log, "diag: logger do registro instalado rc=%d confere=%d (log em %#llx)\n", r2, !memcmp(st, DIAG_STUB_NEW, 6), DIAG_LOG);
+}
+#endif
 /* com o processo congelado: 1 = aplicado, 0 = ainda nao carregado (tentar de novo), <0 = desistir */
 static int try_patch(pid_t pid) {
   uint8_t cur[10]; uint64_t created = 0;
@@ -107,6 +134,9 @@ static int try_patch(pid_t pid) {
   uint8_t c1[16], c2[5]; kernel_proc_copyout(pid, CAVE_ADDR, c1, 16); kernel_proc_copyout(pid, CAVE_HOOK, c2, 5);
   int ok = !memcmp(c1, CAVE_CODE, 16) && !memcmp(c2, CAVE_CALL, 5);
   fprintf(g_log, "3o buffer: rotina rc=%d gancho rc=%d confere=%d\n", r1, r2, ok);
+#ifdef LPZ_HDR_DIAG
+  if (ok) diag_install(pid);
+#endif
   return ok ? 1 : -6;
 }
 /* Alteracoes no jogo (PPSA38500 01.002.001; locais publicados pelo gtavi-unlockfps), v1.2: so

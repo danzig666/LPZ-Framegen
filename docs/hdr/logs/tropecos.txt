@@ -1,0 +1,20 @@
+--- t=30: 62 de 754 entregas fora de 2 trocas, fila_max=3
+jogo_ms=39.2 antes_ms=37.6 trocas=3 pend=2 pos=2 espera=0 gcq=2 tela=1
+jogo_ms=34.1 antes_ms=39.2 trocas=1 pend=3 pos=3 espera=0 gcq=2 tela=2
+jogo_ms=38.6 antes_ms=36.9 trocas=3 pend=2 pos=2 espera=0 gcq=2 tela=0
+jogo_ms=35.9 antes_ms=38.6 trocas=1 pend=3 pos=3 espera=0 gcq=2 tela=2
+jogo_ms=37.9 antes_ms=36.8 trocas=3 pend=2 pos=2 espera=0 gcq=2 tela=0
+jogo_ms=33.7 antes_ms=37.9 trocas=1 pend=3 pos=3 espera=0 gcq=2 tela=2
+jogo_ms=34.7 antes_ms=33.4 trocas=3 pend=3 pos=3 espera=0 gcq=2 tela=2
+jogo_ms=32.2 antes_ms=34.7 trocas=1 pend=4 pos=3 espera=500 gcq=2 tela=1
+jogo_ms=33.6 antes_ms=32.2 trocas=3 pend=3 pos=3 espera=0 gcq=2 tela=2
+jogo_ms=32.8 antes_ms=32.6 trocas=1 pend=4 pos=3 espera=500 gcq=2 tela=0
+jogo_ms=34.2 antes_ms=33.5 trocas=3 pend=3 pos=3 espera=0 gcq=2 tela=2
+jogo_ms=32.5 antes_ms=34.2 trocas=1 pend=4 pos=3 espera=500 gcq=2 tela=1
+jogo_ms=33.6 antes_ms=33.2 trocas=3 pend=3 pos=3 espera=0 gcq=2 tela=2
+jogo_ms=33.0 antes_ms=33.5 trocas=1 pend=4 pos=3 espera=500 gcq=2 tela=1
+jogo_ms=33.7 antes_ms=33.2 trocas=3 pend=3 pos=3 espera=0 gcq=2 tela=2
+jogo_ms=33.1 antes_ms=33.7 trocas=1 pend=4 pos=3 espera=500 gcq=2 tela=0
+jogo_ms=34.2 antes_ms=33.6 trocas=3 pend=3 pos=3 espera=0 gcq=2 tela=2
+jogo_ms=32.4 antes_ms=34.2 trocas=1 pend=4 pos=3 espera=500 gcq=2 tela=1
+jogo_ms=34.5 antes_ms=33.4 trocas=3 pend=3 pos=3 espera=0 gcq=2 tela=2

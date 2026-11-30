@@ -1,0 +1,249 @@
+lpz framegen mihawk modo=2 pid=576 passes=56 kernels=20 total=0x3a00000
+lista por ponteiro (IB)=0
+3o buffer: estado=2 indice=2 va=0x200200000; registros extras=0, 3o buffer acrescentado de novo=0
+
+diag: estado do 3o buffer (boot3): 00000002 00000002 00200000 00000002 82800000 00000001 00000000 00000000 00000002 00000000 00000000
+diag: registro de tela 0: data=0x1055c20000 meta=0 r0=0 r1=0
+diag: registro de tela 1: data=0x1057c00000 meta=0 r0=0 r1=0
+diag: registro de tela 2: data=0x200200000 meta=0 r0=0 r1=0
+diag: registro de tela 3: data=0 meta=0 r0=0 r1=0
+diag: eboot+0xE7BBA60 (formato em +0x34):
+    0e4efb40 00000000 00000000 00000000 00002800 00000010 00000000 00000000
+    00000064 00000f00 00000870 0000003c 00000001 00000018 00000000 00000000
+    0a7d8f68 00000f00 00000870 00000000 00000005 00000000 00000000 00000000
+    00000000 00000002 00020000 000000d8 02f00000 00000000 06400000 00000000
+  tela 0 0x1055c20000: topo>=0xc0 100.0%, topo=0xff 0.0%, palavras zero 0.0%, iguais a anterior 28.3%, bytes de topo distintos 17
+    bloco 0: e3890a5a e3690a5a e3690a5a e3690a5a e3690a5a e3690a5a e3690a5a e3690a5a
+    bloco 1: e0080a19 e0080a19 e0080a19 dfd80618 e008121b e0080a19 e0080a19 dfd80618
+    bloco 2: de67a1fc de3795f9 de1785f5 de1785f4 de67a1fc de3795f9 de1785f5 de1785f4
+    bloco 3: e0583a24 e0283623 e0583a24 e0883a24 e0784e28 e0784e28 e0784626 e0a84e28
+  tela 1 0x1057c00000: topo>=0xc0 100.0%, topo=0xff 0.0%, palavras zero 0.0%, iguais a anterior 28.9%, bytes de topo distintos 28
+    bloco 0: e3f9025e e3f9025f e3b8fe5e e3f9025f e3f9025f e3f9025f e3b8fe60 e3f8fe61
+    bloco 1: e1281a16 e1081a16 e1081a16 e1081a16 e1081a17 e1081a17 e1081a17 e1081a17
+    bloco 2: e007d206 e007ce04 dfe7b5fe dfb7a5f9 e037de0a e007d206 dfe7b9ff dfb7a5fb
+    bloco 3: e1d8662c e1d86e2e e1d86e2e e1d86e2f e1d86e2e e1d8722f e1f87631 e2287632
+gancho rc=0
+controle: scePadReadState=0x8009fb080 gancho rc=0
+alocacao: stage=3 fmt=24 rc_alloc=0 rc_map=0 va=0x202200000 stg=0x208200000
+HDR test: display buffers 10-bit (format 50), 8-bit colour images read/written as format 50
+teste passagem: copyin=0 copyout=0 igual=1
+  candidato profundidade base=0xfbdb850000 3840x2160 sw=27 vezes=237
+  candidato profundidade base=0xfbdfda0000 3840x2160 sw=27 vezes=235
+  candidato profundidade base=0x10619e0000 3840x2160 sw=27 vezes=52
+  candidato profundidade base=0x105fa00000 3840x2160 sw=27 vezes=9
+  cena sem HUD? candidata 0: 0xfbdfda0000 formato 56 vezes 235
+  cena sem HUD? candidata 1: 0xfbdb850000 formato 36 vezes 237
+  cena sem HUD? candidata 2: 0x10619e0000 formato 36 vezes 52
+  cena sem HUD? candidata 3: 0x105fa00000 formato 56 vezes 9
+varredura: 1700 MiB em 5 s
+  descritor: fb609e00 c1d00000 0147c23f 91b0022c 00000000 00700000 006b0000 00fb6164
+escolhido vetores: 0xfb609e0000 2304x1312
+  descritor: fb5d2500 c1600000 0147c23f 91800204 00000000 00700000 00280000 00fb5e21
+escolhido profundidade: 0xfb5d250000 2304x1312
+diag: descritores 4K / buffers de tela (21 distintos):
+  base=0x1055c20000 fmt=50 sw=27 3840x2160 vezes=2 [TELA 0]  T#: 1055c200 c3200000 021bc3bf 91b00fac 00000000 00700000 00000000 00000000
+  base=0x1057c00000 fmt=50 sw=27 3840x2160 vezes=2 [TELA 1]  T#: 1057c000 c3200000 021bc3bf 91b00fac 00000000 00700000 00000000 00000000
+  base=0x1059de0000 fmt=1 sw=27 3840x2160 vezes=1  T#: 1059de00 c0100000 021bc3bf 91b00800 00000000 00700000 00000000 00000000
+  base=0xfbae900000 fmt=36 sw=27 3840x2160 vezes=2  T#: fbae9000 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbb8600000 fmt=36 sw=27 3840x2160 vezes=1  T#: fbb86000 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbd50b0000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbd50b00 c3800000 021bc3bf 91b00f2e 00000000 00700000 006b0000 00fbd709
+  base=0xfbdb850000 fmt=36 sw=27 3840x2160 vezes=237  T#: fbdb8500 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbdfda0000 fmt=56 sw=27 3840x2160 vezes=235  T#: fbdfda00 c3800000 021bc3bf 91b00fac 00000000 00700000 006b0000 00fbe1d8
+  base=0xfbe1db0000 fmt=36 sw=27 3840x2160 vezes=1  T#: fbe1db00 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbe8010000 fmt=22 sw=24 3840x2160 vezes=1  T#: fbe80100 c1600000 021bc3bf 91800204 00000000 00700000 00000000 00000000
+  base=0xfbf4700000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbf47000 c3800000 021bc3bf 91b00f2e 00000000 00700000 006b0000 00fbf66e
+  base=0xfbf6710000 fmt=22 sw=24 3840x2160 vezes=1  T#: fbf67100 c1600000 021bc3bf 91800204 00000000 00700000 00280000 00fbf8f6
+  base=0xfbf9000000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbf90000 c3800000 021bc3bf 91b00f2e 00000000 00700000 00000000 00000000
+  base=0xfbfafe0000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbfafe00 c3800000 021bc3bf 91b00f2e 00000000 00700000 00000000 00000000
+  base=0xfbfcfe0000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbfcfe00 c3800000 021bc3bf 91b00f2e 00000000 00700000 006b0000 00fbfefc
+  base=0x80400000000 fmt=1 sw=0 3840x2160 vezes=73  T#: 04000000 c0100008 021bc3bf 90000204 00000000 00700000 00000000 00000000
+  base=0x80607000000 fmt=1 sw=0 3840x2160 vezes=73  T#: 06070000 c0100008 021bc3bf 90000204 00000000 00700000 00000000 00000000
+  base=0x80606000000 fmt=1 sw=0 3840x2160 vezes=73  T#: 06060000 c0100008 021bc3bf 90000204 00000000 00700000 00000000 00000000
+  base=0x80404000000 fmt=130 sw=27 3840x2160 vezes=217  T#: 04040000 c8200008 021bc3bf 91b00fac 00000000 00700000 006b0000 080405fe
+  base=0x10619e0000 fmt=36 sw=27 3840x2160 vezes=52  T#: 10619e00 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0x105fa00000 fmt=56 sw=27 3840x2160 vezes=9  T#: 105fa000 c3800000 021bc3bf 91b00fac 00000000 00700000 00000000 00000000
+vetores do jogo: esperando o jogo carregar (vetores 2, profundidade 2 referencias)
+vetores do jogo: provisional textures 2304x1312 while loading: waiting
+LSFG listas: 3059 3059 3059 / 3059 3059 3059  so jogo 223 223 palavras (fluxo 1920x1080)
+envio codigo      56664 bytes -> 0x202200000 rc=0
+envio tabelas    336384 bytes -> 0x202210000 rc=0
+envio marcas       4096 bytes -> 0x202270000 rc=0
+envio constantes      192 bytes -> 0x202271000 rc=0
+envio listas     262144 bytes -> 0x202280000 rc=0
+envio fonte       98304 bytes -> 0x2022c1000 rc=0
+envio preta       65536 bytes -> 0x202400000 rc=0
+envio pesos     1756928 bytes -> 0x202b00000 rc=0
+conferencia ok=1
+  candidato profundidade base=0x105e820000 2304x1296 sw=24 vezes=4
+  candidato profundidade base=0xfbac3b0000 2304x1296 sw=27 vezes=5
+  candidato profundidade base=0xfbdb850000 3840x2160 sw=27 vezes=362
+  candidato profundidade base=0xfbdfda0000 3840x2160 sw=27 vezes=359
+  candidato profundidade base=0x10619e0000 3840x2160 sw=27 vezes=52
+  candidato profundidade base=0x105fa00000 3840x2160 sw=27 vezes=9
+  cena sem HUD? candidata 0: 0xfbdfda0000 formato 56 vezes 359
+  cena sem HUD? candidata 1: 0xfbdb850000 formato 36 vezes 362
+  cena sem HUD? candidata 2: 0x10619e0000 formato 36 vezes 52
+  cena sem HUD? candidata 3: 0x105fa00000 formato 56 vezes 9
+varredura: 1700 MiB em 5 s
+  descritor: fb609e00 c1d00000 0147c23f 91b0022c 00000000 00700000 006b0000 00fb6164
+escolhido vetores: 0xfb609e0000 2304x1312
+  descritor: fb5d2500 c1600000 0147c23f 91800204 00000000 00700000 00280000 00fb5e21
+escolhido profundidade: 0xfb5d250000 2304x1312
+diag: descritores 4K / buffers de tela (21 distintos):
+  base=0x1055c20000 fmt=50 sw=27 3840x2160 vezes=2 [TELA 0]  T#: 1055c200 c3200000 021bc3bf 91b00fac 00000000 00700000 00000000 00000000
+  base=0x1057c00000 fmt=50 sw=27 3840x2160 vezes=2 [TELA 1]  T#: 1057c000 c3200000 021bc3bf 91b00fac 00000000 00700000 00000000 00000000
+  base=0x1059de0000 fmt=1 sw=27 3840x2160 vezes=1  T#: 1059de00 c0100000 021bc3bf 91b00800 00000000 00700000 00000000 00000000
+  base=0xfbae900000 fmt=36 sw=27 3840x2160 vezes=2  T#: fbae9000 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbb8600000 fmt=36 sw=27 3840x2160 vezes=1  T#: fbb86000 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbd50b0000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbd50b00 c3800000 021bc3bf 91b00f2e 00000000 00700000 006b0000 00fbd709
+  base=0xfbdb850000 fmt=36 sw=27 3840x2160 vezes=362  T#: fbdb8500 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbdfda0000 fmt=56 sw=27 3840x2160 vezes=359  T#: fbdfda00 c3800000 021bc3bf 91b00fac 00000000 00700000 006b0000 00fbe1d8
+  base=0xfbe1db0000 fmt=36 sw=27 3840x2160 vezes=1  T#: fbe1db00 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbe8010000 fmt=22 sw=24 3840x2160 vezes=1  T#: fbe80100 c1600000 021bc3bf 91800204 00000000 00700000 00000000 00000000
+  base=0xfbf4700000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbf47000 c3800000 021bc3bf 91b00f2e 00000000 00700000 006b0000 00fbf66e
+  base=0xfbf6710000 fmt=22 sw=24 3840x2160 vezes=1  T#: fbf67100 c1600000 021bc3bf 91800204 00000000 00700000 00280000 00fbf8f6
+  base=0xfbf9000000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbf90000 c3800000 021bc3bf 91b00f2e 00000000 00700000 00000000 00000000
+  base=0xfbfafe0000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbfafe00 c3800000 021bc3bf 91b00f2e 00000000 00700000 00000000 00000000
+  base=0xfbfcfe0000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbfcfe00 c3800000 021bc3bf 91b00f2e 00000000 00700000 006b0000 00fbfefc
+  base=0x80400000000 fmt=1 sw=0 3840x2160 vezes=36  T#: 04000000 c0100008 021bc3bf 90000204 00000000 00700000 00000000 00000000
+  base=0x80607000000 fmt=1 sw=0 3840x2160 vezes=36  T#: 06070000 c0100008 021bc3bf 90000204 00000000 00700000 00000000 00000000
+  base=0x80606000000 fmt=1 sw=0 3840x2160 vezes=35  T#: 06060000 c0100008 021bc3bf 90000204 00000000 00700000 00000000 00000000
+  base=0x80404000000 fmt=130 sw=27 3840x2160 vezes=216  T#: 04040000 c8200008 021bc3bf 91b00fac 00000000 00700000 006b0000 080405fe
+  base=0x10619e0000 fmt=36 sw=27 3840x2160 vezes=52  T#: 10619e00 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0x105fa00000 fmt=56 sw=27 3840x2160 vezes=9  T#: 105fa000 c3800000 021bc3bf 91b00fac 00000000 00700000 00000000 00000000
+t=0 tempo do jogo (frame gen desligada): media 33.3 ms, max 35.8 ms, atrasados 20.7% (6 de 29)
+t= 1 stage=5 chamadas/s=561 gerados/s=0 palavras=223 skip(esp=0 ruim=0 idx=0 espera=0 rc=0)
+  candidato profundidade base=0x105c660000 2304x1296 sw=27 vezes=102
+  candidato profundidade base=0x105e820000 2304x1296 sw=24 vezes=440
+  candidato profundidade base=0x107b220000 2304x1296 sw=27 vezes=12
+  candidato profundidade base=0xfb54570000 2304x1296 sw=24 vezes=29
+  candidato profundidade base=0xfb670f0000 2304x1296 sw=24 vezes=3
+  candidato profundidade base=0xfb8b760000 2304x1296 sw=27 vezes=46
+  candidato profundidade base=0xfba8580000 2304x1296 sw=27 vezes=41
+  candidato profundidade base=0xfba91f0000 2304x1296 sw=27 vezes=48
+  candidato vetores base=0xfba9e60000 2304x1296 sw=27 vezes=165
+  candidato profundidade base=0xfbaaad0000 2304x1296 sw=27 vezes=277
+  candidato profundidade base=0xfbab740000 2304x1296 sw=27 vezes=52
+  candidato profundidade base=0xfbac3b0000 2304x1296 sw=27 vezes=62
+  candidato profundidade base=0xfbad020000 2304x1296 sw=27 vezes=66
+  candidato profundidade base=0xfbc0830000 2304x1296 sw=27 vezes=13
+  candidato profundidade base=0xfbc1fd0000 2304x1296 sw=27 vezes=66
+  candidato profundidade base=0xfbdd850000 2304x1296 sw=27 vezes=8
+  candidato profundidade base=0xfbde4c0000 2304x1296 sw=27 vezes=7
+  candidato profundidade base=0xfbdfda0000 3840x2160 sw=27 vezes=14
+  candidato profundidade base=0xfbe1db0000 3840x2160 sw=27 vezes=4
+  candidato profundidade base=0xfbe49f0000 2304x1296 sw=27 vezes=13
+  candidato profundidade base=0xfbadc90000 2304x1296 sw=27 vezes=38
+  candidato profundidade base=0 2304x1296 sw=24 vezes=5
+  candidato profundidade base=0x574f00 2304x1296 sw=27 vezes=6
+  candidato profundidade base=0x5aaf00 2304x1296 sw=27 vezes=3
+  candidato profundidade base=0x575200 2304x1296 sw=27 vezes=3
+  candidato profundidade base=0x5b3000 2304x1296 sw=27 vezes=3
+  candidato profundidade base=0x571f00 2304x1296 sw=27 vezes=3
+  cena sem HUD? candidata 0: 0xfbdfda0000 formato 56 vezes 14
+  cena sem HUD? candidata 1: 0xfbe1db0000 formato 36 vezes 4
+  cena sem HUD? candidata 2: 0xfbae900000 formato 36 vezes 2
+  cena sem HUD? candidata 3: 0xfbb8600000 formato 36 vezes 1
+varredura: 1700 MiB em 7 s
+  descritor: fba9e600 c1d00000 0143c23f 91b0022c 00000000 00700000 006b0000 00fbaaac
+escolhido vetores: 0xfba9e60000 2304x1296
+  descritor: 105e8200 c1600000 0143c23f 91800204 00000000 00700000 00280000 00105f7e
+escolhido profundidade: 0x105e820000 2304x1296
+  outra candidata a profundidade: 0xfb54570000
+diag: descritores 4K / buffers de tela (15 distintos):
+  base=0x1055c20000 fmt=50 sw=27 3840x2160 vezes=2 [TELA 0]  T#: 1055c200 c3200000 021bc3bf 91b00fac 00000000 00700000 00000000 00000000
+  base=0x1057c00000 fmt=50 sw=27 3840x2160 vezes=2 [TELA 1]  T#: 1057c000 c3200000 021bc3bf 91b00fac 00000000 00700000 00000000 00000000
+  base=0x1059de0000 fmt=1 sw=27 3840x2160 vezes=1  T#: 1059de00 c0100000 021bc3bf 91b00800 00000000 00700000 00000000 00000000
+  base=0xfbae900000 fmt=36 sw=27 3840x2160 vezes=2  T#: fbae9000 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbb8600000 fmt=36 sw=27 3840x2160 vezes=1  T#: fbb86000 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbd50b0000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbd50b00 c3800000 021bc3bf 91b00f2e 00000000 00700000 006b0000 00fbd709
+  base=0xfbdb850000 fmt=36 sw=27 3840x2160 vezes=1  T#: fbdb8500 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbdfda0000 fmt=56 sw=27 3840x2160 vezes=14  T#: fbdfda00 c3800000 021bc3bf 91b00fac 00000000 00700000 006b0000 00fbe1d8
+  base=0xfbe1db0000 fmt=36 sw=27 3840x2160 vezes=4  T#: fbe1db00 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbe8010000 fmt=22 sw=24 3840x2160 vezes=1  T#: fbe80100 c1600000 021bc3bf 91800204 00000000 00700000 00000000 00000000
+  base=0xfbf4700000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbf47000 c3800000 021bc3bf 91b00f2e 00000000 00700000 006b0000 00fbf66e
+  base=0xfbf6710000 fmt=22 sw=24 3840x2160 vezes=1  T#: fbf67100 c1600000 021bc3bf 91800204 00000000 00700000 00280000 00fbf8f6
+  base=0xfbf9000000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbf90000 c3800000 021bc3bf 91b00f2e 00000000 00700000 00000000 00000000
+  base=0xfbfafe0000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbfafe00 c3800000 021bc3bf 91b00f2e 00000000 00700000 00000000 00000000
+  base=0xfbfcfe0000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbfcfe00 c3800000 021bc3bf 91b00f2e 00000000 00700000 006b0000 00fbfefc
+envio tabelas    336384 bytes -> 0x202210000 rc=0
+envio listas     262144 bytes -> 0x202280000 rc=0
+t=5 vetores do jogo prontos: frame gen ligada
+t=5 profundidade 0x105e820000 com conteudo: travada
+t=5 profundidade: escolhida 0x105e820000 com conteudo 245722, outra 0xfb54570000 com 0 (de 186624 amostras), mudou 245722
+GPU nossa lista: media 10.91 ms, max 11.22 ms, parte com vetores (+contador) 8.22 ms (116 quadros; intervalo entre quadros 36.9 ms a 100 MHz)
+ritmo (ms entre entregas): 35.4 35.9 36.1 37.2 33.7 35.5 35.3 36.1 35.8 36.6 36.0 38.9 33.3 35.6 37.4 36.5 36.0 36.9 35.8 35.1 36.3 34.8 37.3 35.8 38.9 32.7 36.7 36.1 35.0 35.4 35.6
+fila: trocas/entrega,pendentes,tela: 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 3,2,0 1,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 3,2,1 1,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2
+limitador fila_max=3: espera_us,pend_depois,gcq: 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,2,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,2,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2
+limitador: esperas=0 media_us=0 estouros=0
+ms entre trocas exibidas: 35.9 35.8 35.9 35.4 35.8 35.6 35.9 35.6 36.1 35.9 36.4 52.4 19.5 36.1 37.2 36.2 36.5 36.0 36.4 35.8 36.2 35.9 36.2 35.8 52.6 18.8 36.2 36.1 35.8 35.6 35.7
+protecao: modo 9 ok
+t=15 profundidade: escolhida 0x105e820000 com conteudo 220592, outra 0xfb54570000 com 0 (de 186624 amostras), mudou 227894
+GPU nossa lista: media 10.69 ms, max 11.16 ms, parte com vetores (+contador) 8.00 ms (293 quadros; intervalo entre quadros 36.5 ms a 100 MHz)
+espaco na lista (palavras): minimo=301 pulados=0 margem=128 pedidos=1 ok=1
+  por faixa de 1024: 5 2 3 0 0 1 2 0 1 1 0 0 5 4 15 1230
+estrutura da lista: 0x104b9c0f00 0x104b9db380 0x104b9c0fa0 0x104b9db380 0x5399a0 0x1004d7d200 0x4 0 0x1004274e40 0x1004df5e90 0 0 0 0 0x1055c00200 0x1339
+gravacao: comeco
+gravacao: 15 de 15 capturas
+t=25 profundidade: escolhida 0x105e820000 com conteudo 286126, outra 0xfb54570000 com 0 (de 186624 amostras), mudou 299152
+GPU nossa lista: media 10.65 ms, max 11.14 ms, parte com vetores (+contador) 7.96 ms (292 quadros; intervalo entre quadros 36.2 ms a 100 MHz)
+ritmo (ms entre entregas): 36.4 34.8 35.3 34.9 36.5 35.5 36.3 35.0 35.5 35.9 34.8 35.6 35.7 34.2 35.8 34.8 35.2 35.5 34.3 34.8 34.7 35.0 34.2 34.7 34.1 35.7 33.4 35.8 34.3 35.5 34.5
+fila: trocas/entrega,pendentes,tela: 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2 2,3,2
+limitador fila_max=3: espera_us,pend_depois,gcq: 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2 0,3,2
+limitador: esperas=1 media_us=13500 estouros=0
+ms entre trocas exibidas: 35.8 35.5 35.7 35.2 35.7 35.4 35.5 35.5 36.1 35.3 35.4 35.2 35.2 35.1 35.4 35.2 35.2 34.7 34.8 34.7 34.8 34.6 34.6 34.6 34.9 34.7 34.7 34.6 34.9 34.6 34.8
+t=30 tempo do jogo (frame gen desligada): media 33.3 ms, max 36.7 ms, atrasados 15.5% (18 de 116)
+t=30 tempo do jogo (frame gen LIGADA): media 35.5 ms, max 59.5 ms, atrasados 82.1% (619 de 754)
+t=30 tropecos: 31 em 754 quadros do jogo (4.1%), fila_max=3, quadros extras: 0
+t=35 nova busca das texturas do jogo
+  candidato profundidade base=0x105c660000 2304x1296 sw=27 vezes=56
+  candidato profundidade base=0x105e820000 2304x1296 sw=24 vezes=504
+  candidato profundidade base=0x107b220000 2304x1296 sw=27 vezes=12
+  candidato profundidade base=0xfb54570000 2304x1296 sw=24 vezes=17
+  candidato profundidade base=0xfb670f0000 2304x1296 sw=24 vezes=3
+  candidato profundidade base=0xfb8b760000 2304x1296 sw=27 vezes=26
+  candidato profundidade base=0xfba8580000 2304x1296 sw=27 vezes=36
+  candidato profundidade base=0xfba91f0000 2304x1296 sw=27 vezes=47
+  candidato vetores base=0xfba9e60000 2304x1296 sw=27 vezes=153
+  candidato profundidade base=0xfbaaad0000 2304x1296 sw=27 vezes=190
+  candidato profundidade base=0xfbab740000 2304x1296 sw=27 vezes=49
+  candidato profundidade base=0xfbac3b0000 2304x1296 sw=27 vezes=60
+  candidato profundidade base=0xfbad020000 2304x1296 sw=27 vezes=64
+  candidato profundidade base=0xfbc0830000 2304x1296 sw=27 vezes=6
+  candidato profundidade base=0xfbc1fd0000 2304x1296 sw=27 vezes=40
+  candidato profundidade base=0xfbdd850000 2304x1296 sw=27 vezes=7
+  candidato profundidade base=0xfbde4c0000 2304x1296 sw=27 vezes=7
+  candidato profundidade base=0xfbdfda0000 3840x2160 sw=27 vezes=6
+  candidato profundidade base=0xfbe1db0000 3840x2160 sw=27 vezes=7
+  candidato profundidade base=0xfbe49f0000 2304x1296 sw=27 vezes=13
+  candidato profundidade base=0xfbadc90000 2304x1296 sw=27 vezes=35
+  candidato profundidade base=0 2304x1296 sw=27 vezes=13
+  candidato profundidade base=0 2304x1296 sw=24 vezes=3
+  cena sem HUD? candidata 0: 0xfbdfda0000 formato 56 vezes 6
+  cena sem HUD? candidata 1: 0xfbe1db0000 formato 36 vezes 7
+  cena sem HUD? candidata 2: 0xfbae900000 formato 36 vezes 2
+  cena sem HUD? candidata 3: 0xfbb8600000 formato 36 vezes 1
+varredura: 1700 MiB em 7 s
+  descritor: fba9e600 c1d00000 0143c23f 91b0022c 00000000 00700000 006b0000 00fbaaac
+escolhido vetores: 0xfba9e60000 2304x1296
+  descritor: 105e8200 c1600000 0143c23f 91800204 00000000 00700000 00280000 00105f7e
+escolhido profundidade: 0x105e820000 2304x1296
+diag: descritores 4K / buffers de tela (15 distintos):
+  base=0x1055c20000 fmt=50 sw=27 3840x2160 vezes=2 [TELA 0]  T#: 1055c200 c3200000 021bc3bf 91b00fac 00000000 00700000 00000000 00000000
+  base=0x1057c00000 fmt=50 sw=27 3840x2160 vezes=2 [TELA 1]  T#: 1057c000 c3200000 021bc3bf 91b00fac 00000000 00700000 00000000 00000000
+  base=0x1059de0000 fmt=1 sw=27 3840x2160 vezes=1  T#: 1059de00 c0100000 021bc3bf 91b00800 00000000 00700000 00000000 00000000
+  base=0xfbae900000 fmt=36 sw=27 3840x2160 vezes=2  T#: fbae9000 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbb8600000 fmt=36 sw=27 3840x2160 vezes=1  T#: fbb86000 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbd50b0000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbd50b00 c3800000 021bc3bf 91b00f2e 00000000 00700000 006b0000 00fbd709
+  base=0xfbdb850000 fmt=36 sw=27 3840x2160 vezes=1  T#: fbdb8500 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbdfda0000 fmt=56 sw=27 3840x2160 vezes=6  T#: fbdfda00 c3800000 021bc3bf 91b00fac 00000000 00700000 006b0000 00fbe1d8
+  base=0xfbe1db0000 fmt=36 sw=27 3840x2160 vezes=7  T#: fbe1db00 c2400000 021bc3bf 91b003ac 00000000 00700000 00000000 00000000
+  base=0xfbe8010000 fmt=22 sw=24 3840x2160 vezes=1  T#: fbe80100 c1600000 021bc3bf 91800204 00000000 00700000 00000000 00000000
+  base=0xfbf4700000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbf47000 c3800000 021bc3bf 91b00f2e 00000000 00700000 006b0000 00fbf66e
+  base=0xfbf6710000 fmt=22 sw=24 3840x2160 vezes=1  T#: fbf67100 c1600000 021bc3bf 91800204 00000000 00700000 00280000 00fbf8f6
+  base=0xfbf9000000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbf90000 c3800000 021bc3bf 91b00f2e 00000000 00700000 00000000 00000000
+  base=0xfbfafe0000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbfafe00 c3800000 021bc3bf 91b00f2e 00000000 00700000 00000000 00000000
+  base=0xfbfcfe0000 fmt=56 sw=27 3840x2160 vezes=1  T#: fbfcfe00 c3800000 021bc3bf 91b00f2e 00000000 00700000 006b0000 00fbfefc
+t=35 profundidade: escolhida 0x105e820000 com conteudo 365460, outra 0 com 0 (de 186624 amostras), mudou 368580
+GPU nossa lista: media 9.96 ms, max 10.91 ms, parte com vetores (+contador) 7.29 ms (293 quadros; intervalo entre quadros 36.5 ms a 100 MHz)
+jogo fechou apos 44 s, gerados=1885

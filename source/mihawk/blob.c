@@ -25,7 +25,11 @@ struct agc_cb { uint32_t *bottom, *top, *up, *down; };
 static __attribute__((noinline)) void mh_setup(struct mh_state *s) {
   s->stage = 1;
   s->fmt = *(volatile uint8_t *)MH_FMT_ADDR;
+#ifdef LPZ_HDR_ON
+  if (s->fmt != 28 && s->fmt != 24) { s->stage = -4; return; }   /* HDR test: 24 (10 bits) also runs */
+#else
   if (s->fmt != 28) { s->stage = -4; return; }   /* so SDR (28). HDR (24): buffers e texturas do jogo mudam (ainda nao suportado) */
+#endif
   uint64_t pool = ((fn_dmsize_t)s->fn_dmsize)();
   int64_t phys = 0;
   s->rc_alloc = ((fn_alloc_t)s->fn_alloc)(0, (int64_t)pool, s->size, 0x200000, 12, &phys);

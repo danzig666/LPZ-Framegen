@@ -55,7 +55,33 @@ console (the system side, not just the game). Guesses, in order of how cheap the
    makes the window longer. Fix idea: hook the game's own close path (LPZ already patches a check there,
    `close_fix`) to switch back to the game's buffers and unregister the third buffer before the system tears down.
 
+### What the game's display code does (static analysis of eboot 01.002.001)
+Addresses are eboot-relative (runtime = `0x400000` + these). Read from a decrypted copy of the game's own eboot; no
+game code is in this repo.
+- **Start-up** (`0x851c673`): `sceVideoOutOpen`, zero the display table at `0xE3BEE20` (6 slots of 32 bytes; slot 2 is
+  inside it), register the buffers (`0x851deb0`), then in HDR only (`format byte <= 0x1a`) apply the HDR attribute to
+  the whole set with `sceVideoOutSetBufferAttribute2` + `sceVideoOutSubmitChangeBufferAttribute2` (`0x851c722..0x851c738`).
+- **Registration** (`0x851deb0`): set 0 from the table with the game's count (`0xE7BBAC4`, 2), hooked by LPZ at
+  `0x851e0d5`. A second video output (`sceVideoOutOpen(0xff, 1, ...)`, handle `0xE3BECF4`) registers its own buffers
+  from `table + count*32` (slot 2 onward) at `0x851e1c8`, only if the flag at `0xE7BBAAC` is 1 (0 in all our HDR logs).
+  If it ever turned on, the game would write its own records over LPZ's third-buffer record.
+- **Display reset** (`0x44a2e60`, run from a callback list at `0xE3BD538` when the request flag `0xE3BDD40` is set):
+  flip to blank (`sceVideoOutSubmitFlip(handle, -1)`), wait until no flip is pending, `sceVideoOutUnregisterBuffers`,
+  free the game's own buffers for `i < count` (never slot 2), unregister and close the second output, then register
+  again through `0x851deb0` (LPZ's cave then re-adds the third buffer).
+- **Who requests a reset**: `0x3f71280`, the code that sets the display format byte (`0xE7BBA94`) at runtime, when
+  the HDR state changes; and start-up (`0x851c7da`). **LPZ's injector does not handle a reset**: the game frees and
+  recreates its display buffers while frame generation keeps rendering into the old addresses. That is a plausible
+  freeze while frame generation runs (not the freeze we saw, where it wasn't running).
+- **Shutdown** (`0x8532030`): `sceVideoOutClose` on the main and the second handle; nothing reads slot 2.
+
+So the game's own teardown has no bug with the extra slot. The close freeze is more likely on the system side
+(memory type or origin of the extra buffer) or in a display reset that happens around closing. Not done yet: the
+memory type of the game's own display buffers (traced from the per-buffer allocation in `0x85218e0`).
+
 ## Next steps (each needs HDR closes on a console that may need restoring)
+0. Make the injector stop frame generation as soon as the game requests a display reset (`0xE3BDD40` set, or the
+   table entries change) and re-read the buffers afterwards. Safe in SDR too.
 1. Type-12 allocation for the third buffer in HDR (one byte in `boot3/mkcave3.py`, HDR only), then 10-20 closes.
 2. The close-time hook, if type 12 alone does not help.
 3. One recording session with the 96 MiB test build to see the HUD texture (`rec_hdr/*hud*`), then pick the right one

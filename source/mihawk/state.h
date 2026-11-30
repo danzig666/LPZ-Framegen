@@ -65,7 +65,15 @@ struct mh_state {
   int32_t gen_idx2, dbl_on;              /* gen_idx2: indice do 4o buffer (-1 = nao ha) */
   uint32_t dbl_pend_max, dbl_frames;     /* so dobra se a fila estiver em ate dbl_pend_max trocas pendentes */
   uint8_t ui[MH_UI_BYTES];               /* copiado para va + MH_OFF_UI a cada quadro */
+#ifdef LPZ_HDR_ON
+  /* display reset: the game can free and recreate its display buffers (0x44a2e60, requested through 0xE3BDD40).
+   * The blob skips frame generation while the request is set or the game's table no longer holds game_buf. */
+  uint64_t game_buf[2];
+  uint32_t reset_seen, reset_paused;
+#endif
 };
+#define MH_TABLE_ADDR (0x400000ULL + 0xE3BEE20)   /* the game's display-buffer table (32-byte records) */
+#define MH_RESET_REQ  (0x400000ULL + 0xE3BDD40)   /* the game's display-reset request flag (byte) */
 #define MH_STG_SIZE 0x100000ULL
 #define MH_DBL_SLOT 0x10000ULL
 #define MH_OFF_DBL 0x100000ULL           /* listas duplas (2 x 64 KB) */

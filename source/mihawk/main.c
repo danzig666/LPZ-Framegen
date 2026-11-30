@@ -769,7 +769,7 @@ static void hdr_scan_only(pid_t pid, FILE *f) {
  * already stopped generating frames (game_buf no longer matches the table). Wait until the game is done, check that
  * boot3 appended the 3rd buffer again at the same address and index, rebuild the tables for the new buffers and
  * let the blob go on. Anything unexpected: frame generation stays paused for the rest of the session. */
-static uint32_t g_readd_last;
+static uint32_t g_readd_last, g_regs_last;
 static void display_reset_check(pid_t pid, FILE *f, struct mh_state *s) {
   static uint32_t handled; static int off;
   if (off || s->reset_seen == handled || s->stage != 5) return;
@@ -777,24 +777,42 @@ static void display_reset_check(pid_t pid, FILE *f, struct mh_state *s) {
   uint8_t rq = 1; uint64_t prev[2] = {0, 0}, cur[2] = {0, 0}; int w;
   for (w = 0; w < 100; w++) {   /* up to 10 s: request cleared and the table stable for 0.1 s */
     usleep(100000);
-    kernel_proc_copyout(pid, MH_RESET_REQ, &rq, 1);
+    if (find_game() != pid) return;                 /* the game is closing: touch nothing */
+    if (kernel_proc_copyout(pid, MH_RESET_REQ, &rq, 1)) return;
     cur[0] = kernel_proc_getlong(pid, MH_TABLE_ADDR); cur[1] = kernel_proc_getlong(pid, MH_TABLE_ADDR + 32);
     if (!rq && cur[0] && cur[1] && cur[0] == prev[0] && cur[1] == prev[1]) break;
     prev[0] = cur[0]; prev[1] = cur[1];
   }
-  uint32_t gst[11]; kernel_proc_copyout(pid, BASE + 0xE7C7F00, gst, sizeof gst);
-  int ok = w < 100 && gst[0] == 2 && *(uint64_t *)&gst[2] == g_gen && (int32_t)gst[1] == s->gen_idx && gst[10] != g_readd_last;
-  fprintf(f, "display reset #%u: buffers %#lx %#lx -> %#lx %#lx, request=%u, 3rd buffer state=%u index=%u va=%#lx appended again %u -> %u: %s\n",
-          handled, g_game[0], g_game[1], cur[0], cur[1], rq, gst[0], gst[1], *(uint64_t *)&gst[2], g_readd_last, gst[10], ok ? "rebuilding" : "frame gen stays off");
-  g_readd_last = gst[10];
+  uint32_t gst[11]; memset(gst, 0, sizeof gst);
+  uint8_t fmt = 0;
+  if (kernel_proc_copyout(pid, BASE + 0xE7C7F00, gst, sizeof gst) || kernel_proc_copyout(pid, MH_FMT_ADDR, &fmt, 1)) return;
+  if (find_game() != pid) return;
+  /* every registration since the tables were built must have had the 3rd buffer appended again */
+  uint32_t regs = gst[9] - g_regs_last, readds = gst[10] - g_readd_last;
+  int same_fmt = fmt == (uint8_t)s->fmt;
+  int ok = w < 100 && same_fmt && gst[0] == 2 && *(uint64_t *)&gst[2] == g_gen && (int32_t)gst[1] == s->gen_idx && regs > 0 && regs == readds;
+  fprintf(f, "display reset #%u: buffers %#lx %#lx -> %#lx %#lx, request=%u, format %u -> %u, 3rd buffer state=%u index=%u va=%#lx, "
+          "registrations +%u, appended again +%u: %s\n", handled, g_game[0], g_game[1], cur[0], cur[1], rq, (unsigned)s->fmt, fmt,
+          gst[0], gst[1], *(uint64_t *)&gst[2], regs, readds, ok ? "rebuilding" : "frame gen stays off");
   if (ok) {
     g_game[0] = cur[0]; g_game[1] = cur[1];
     ok = lsfg_rebuild(pid, f, s);
     fprintf(f, "  tables rebuilt ok=%d\n", ok);
   }
-  uint64_t gb[2] = {cur[0], cur[1]};
-  if (!ok) { gb[0] = gb[1] = 1; off = 1; notify("LPZ Framegen: the game reset its display, 60 FPS is off until the game restarts"); }
-  kernel_proc_copyin(pid, gb, MH_STATE_ADDR + __builtin_offsetof(struct mh_state, game_buf), sizeof gb);
+  if (ok) {
+    /* the game's motion vectors, depth and HUD textures may be new too: back to the loading hold, which searches them
+     * again and rebuilds before frame generation comes back (solo list only until then) */
+    g_vg_hold = 1; g_hold_rebuild = 1; apply_live(pid);
+    g_readd_last = gst[10]; g_regs_last = gst[9];
+    uint64_t gb[2] = {cur[0], cur[1]}; uint32_t rb = gst[9];
+    kernel_proc_copyin(pid, &rb, MH_STATE_ADDR + __builtin_offsetof(struct mh_state, reg_base), sizeof rb);
+    kernel_proc_copyin(pid, gb, MH_STATE_ADDR + __builtin_offsetof(struct mh_state, game_buf), sizeof gb);
+  } else {
+    off = 1;   /* the blob stays paused: game_buf/reg_base no longer match anything */
+    uint64_t gb[2] = {1, 1};
+    kernel_proc_copyin(pid, gb, MH_STATE_ADDR + __builtin_offsetof(struct mh_state, game_buf), sizeof gb);
+    notify("LPZ Framegen: the game reset its display, 60 FPS is off until the game restarts");
+  }
 }
 #endif
 int main(void) {
@@ -847,6 +865,7 @@ int main(void) {
   g_gen = *(uint64_t *)&gst[2]; s.gen_idx = (int32_t)gst[1];
 #ifdef LPZ_HDR_ON
   g_readd_last = gst[10];   /* boot3: times the 3rd buffer was appended again on a later registration */
+  g_regs_last = gst[9]; s.reg_base = gst[9];   /* boot3: registrations after the first; the blob pauses if it moves */
 #endif
   /* +0x24: registros de buffers depois do 1o; +0x28: vezes que o 3o buffer foi acrescentado de novo (boot3 da v1.1.2) */
   fprintf(f, "3o buffer: estado=%u indice=%u va=%#lx; registros extras=%u, 3o buffer acrescentado de novo=%u\n", gst[0], gst[1], g_gen, gst[9], gst[10]);

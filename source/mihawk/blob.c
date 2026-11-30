@@ -155,7 +155,8 @@ void *mh_flip(void *dcb, int handle, int idx, unsigned mode, int64_t arg) {
 #ifdef LPZ_HDR_ON
       if (s->game_buf[0]) {                          /* display reset requested or done: only the game's own frame */
         const volatile uint64_t *tb = (const volatile uint64_t *)MH_TABLE_ADDR;
-        if (*(const volatile uint8_t *)MH_RESET_REQ || tb[0] != s->game_buf[0] || tb[4] != s->game_buf[1]) {
+        if (*(const volatile uint8_t *)MH_RESET_REQ || tb[0] != s->game_buf[0] || tb[4] != s->game_buf[1] ||
+            *(const volatile uint32_t *)MH_CAVE_REGS != s->reg_base) {
           if (!s->reset_paused) s->reset_seen++;
           s->reset_paused = 1;
           goto pass;

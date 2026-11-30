@@ -82,9 +82,13 @@ memory type of the game's own display buffers (traced from the per-buffer alloca
 ## Next steps (each needs HDR closes on a console that may need restoring)
 0. Display-reset handling (built into `-DLPZ_HDR_ON`, untested): every frame, before any frame-generation work, the
    blob checks the reset request (`0xE3BDD40`) and whether the game's table still holds the buffers the tables were
-   built for (`game_buf`). If not, it passes the game's frame through untouched. The injector then waits for the
-   reset to finish, checks that boot3 appended the third buffer again (same address and index), rebuilds the
-   tables for the new buffers and resumes; otherwise frame generation stays off until the game restarts. Logged as
+   built for (`game_buf`), and whether boot3's re-registration counter (`STATE+0x24`) moved (a reset that reuses the
+   same addresses). If not, it passes the game's frame through untouched. The injector then waits for the
+   reset to finish, checks that the display format is unchanged and that boot3 appended the third buffer again on
+   every re-registration (same address and index), rebuilds the tables for the new buffers and goes back through the
+   loading hold (the game's motion-vector, depth and HUD textures are searched again before frame generation
+   resumes). An HDR/SDR switch or anything unexpected leaves frame generation off until the game restarts; if the
+   game closes during the wait, nothing is written. Logged as
    `display reset #n` in `mihawk.txt`.
 1. Type-12 allocation for the third buffer in HDR (one byte in `boot3/mkcave3.py`, HDR only), then 10-20 closes.
 2. The close-time hook, if type 12 alone does not help.

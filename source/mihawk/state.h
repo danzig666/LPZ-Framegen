@@ -70,8 +70,10 @@ struct mh_state {
    * The blob skips frame generation while the request is set or the game's table no longer holds game_buf. */
   uint64_t game_buf[2];
   uint32_t reset_seen, reset_paused;
+  uint32_t reg_base, pad10;              /* boot3's count of later registrations (cave state +0x24) when the tables were built */
 #endif
 };
+#define MH_CAVE_REGS  (0x400000ULL + 0xE7C7F00 + 0x24)   /* boot3: registrations after the first (every re-registration) */
 #define MH_TABLE_ADDR (0x400000ULL + 0xE3BEE20)   /* the game's display-buffer table (32-byte records) */
 #define MH_RESET_REQ  (0x400000ULL + 0xE3BDD40)   /* the game's display-reset request flag (byte) */
 #define MH_STG_SIZE 0x100000ULL

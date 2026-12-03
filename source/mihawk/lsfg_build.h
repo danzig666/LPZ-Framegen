@@ -17,7 +17,11 @@ static const struct lp_pipe LP50, LP65, LP75, LQ50, LPCAP, VGP, LH50, LG50;
 #include "../lsfg/lsfg_pipe_lh50.h"
 #include "../lsfg/lsfg_pipe_lg50.h"
 #endif
+#ifdef LPZ_HDR_TEST
+#include "../lsfg/lsfg_pipe_mg_rec.h"   /* HDR test: recording also has the previous and current frame at full resolution */
+#else
 #include "../lsfg/lsfg_pipe_mg.h"
+#endif
 /* tipos: 1..3 = performance 50/65/75%, 4 = qualidade 50% */
 static const struct lp_pipe *const LP_PIPES[] = {&LP50, &LP65, &LP75, &LQ50, &LPCAP, &VGP, &LH50, &LG50, &MG};   /* 5 captura, 6 vetores do jogo, 7 hibrido, 8 Lossless + Guard */
 #define LP_NPIPES 9   /* 9 = MihawkGen + Guard */
@@ -35,11 +39,21 @@ static void lp_image_desc(uint32_t *d, int ref, int k) {
   else if (ref == -3) tdesc(d, g_dbl_tbl ? g_gen2 : g_gen, 3840, 2160, 1, g_disp_fmt, 27);   /* 3o buffer (quadro gerado); 4o nas tabelas da lista dupla */
   else if (ref <= -20 && ref > -20 - NEXT) {
     int e = -20 - ref;
-    if (g_ext_addr[e]) { for (int j = 0; j < 8; j++) d[j] = g_ext_desc[e][j]; }   /* o descritor do proprio jogo (com a compressao) */
+#ifdef LPZ_HDR_TEST
+    if (e == 2 && !access("/data/lpz/nohud", F_OK)) e = NEXT;   /* A/B test: no HUD layer for Guard (black image) */
+    if (e < NEXT && g_ext_addr[e]) {
+#elif defined(LPZ_HDR_ON)
+    if (e == 2 && g_disp_fmt == 50) e = NEXT;   /* HDR: Guard without the HUD layer (the texture picked in HDR is not the HUD: dots) */
+    if (e < NEXT && g_ext_addr[e]) {
+#else
+    if (g_ext_addr[e]) {
+#endif
+      for (int j = 0; j < 8; j++) d[j] = g_ext_desc[e][j]; }   /* o descritor do proprio jogo (com a compressao) */
     else { const struct lp_image *im = &g_lp->images[g_lp->null_img]; tdesc(d, lp_img_addr(g_lp->null_img), im->w, im->h, 1, 20, im->sw); }
   }
   else { const struct lp_image *im = &g_lp->images[ref]; uint32_t ly = im->fmt >> 16;   /* camadas nos bits altos do formato */
-         tdesc(d, lp_img_addr(ref), im->w, im->h, ly ? ly : 1, im->fmt & 0xffffu, im->sw); }
+         uint32_t fm = im->fmt & 0xffffu; if (fm == 56 && g_disp_fmt == 50) fm = 50;   /* HDR: cor de 8 bits vira 2_10_10_10 (mesmos 4 bytes) */
+         tdesc(d, lp_img_addr(ref), im->w, im->h, ly ? ly : 1, fm, im->sw); }
 }
 /* layout do RADV: U (uniform) 16 B, P (sampler) 16 B, B (storage buffer) 16 B, T (sampled image) 64 B, I (storage image) 32 B;
  * imagens alinhadas a 32 B */
@@ -126,6 +140,12 @@ static uint32_t lp_build_stream(uint32_t *w, int k, int h, int solo, uint32_t *o
   for (uint32_t i = 0; i < g_lp->npasses; i++) {
     const struct lp_pass *p = &g_lp->passes[i];
     if (solo != (p->mode == 4)) continue;
+#ifdef LPZ_HDR_ON
+    if (g_disp_fmt == 50 && !access("/data/lpz/noguard", F_OK) && p->push[0] == 0xEEEE0001u) {   /* HDR: /data/lpz/noguard leaves the final Guard pass out */
+      int gen = 0; for (int j = 0; j < p->nbind; j++) if (p->ref[j] == -3) gen = 1;
+      if (gen) continue;
+    }
+#endif
     if (p->mode == 8 && g_vg_stage >= 2) continue;
     if (p->mode == 9 && g_vg_stage < 2) continue;
     if (p->mode >= 5 && p->mode <= 7 && p->mode != 5 + h) continue;

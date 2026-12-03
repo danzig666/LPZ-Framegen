@@ -25,7 +25,11 @@ struct agc_cb { uint32_t *bottom, *top, *up, *down; };
 static __attribute__((noinline)) void mh_setup(struct mh_state *s) {
   s->stage = 1;
   s->fmt = *(volatile uint8_t *)MH_FMT_ADDR;
+#ifdef LPZ_HDR_ON
+  if (s->fmt != 28 && s->fmt != 24) { s->stage = -4; return; }   /* HDR test: 24 (10 bits) also runs */
+#else
   if (s->fmt != 28) { s->stage = -4; return; }   /* so SDR (28). HDR (24): buffers e texturas do jogo mudam (ainda nao suportado) */
+#endif
   uint64_t pool = ((fn_dmsize_t)s->fn_dmsize)();
   int64_t phys = 0;
   s->rc_alloc = ((fn_alloc_t)s->fn_alloc)(0, (int64_t)pool, s->size, 0x200000, 12, &phys);
@@ -148,6 +152,18 @@ void *mh_flip(void *dcb, int handle, int idx, unsigned mode, int64_t arg) {
     else if (s->stage == 3 && s->copy_seq != s->copy_done) mh_copy(s);
     else if (s->stage == 5 && !s->req_stop) {
       if (s->copy_seq != s->copy_done) mh_copy(s);   /* envio com a frame gen ligada (tabelas refeitas) */
+#ifdef LPZ_HDR_ON
+      if (s->game_buf[0]) {                          /* display reset requested or done: only the game's own frame */
+        const volatile uint64_t *tb = (const volatile uint64_t *)MH_TABLE_ADDR;
+        if (*(const volatile uint8_t *)MH_RESET_REQ || tb[0] != s->game_buf[0] || tb[4] != s->game_buf[1] ||
+            *(const volatile uint32_t *)MH_CAVE_REGS != s->reg_base) {
+          if (!s->reset_paused) s->reset_seen++;
+          s->reset_paused = 1;
+          goto pass;
+        }
+        s->reset_paused = 0;
+      }
+#endif
       if (s->mode == 1) mh_snapshot(s, idx);
       else {
         int late = 0;                               /* o jogo atrasou: dois quadros gerados em vez de um */
@@ -199,5 +215,8 @@ void *mh_flip(void *dcb, int handle, int idx, unsigned mode, int64_t arg) {
       if (++s->after_stop >= 8) mh_teardown(s);
     }
   }
+#ifdef LPZ_HDR_ON
+pass:
+#endif
   return ((fn_setflip_t)s->fn_setflip)(dcb, handle, idx, mode, arg);
 }

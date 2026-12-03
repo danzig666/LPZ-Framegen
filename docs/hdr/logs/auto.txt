@@ -1,0 +1,7 @@
+lpz framegen auto: residente
+ciclo 1: boot3 disparado rc=0
+ciclo 1: jogo pid=576 3o buffer=1 hdr=0
+ciclo 1: HDR test step 2
+ciclo 1: frame gen disparada rc=0
+ciclo 1: jogo fechou
+ciclo 2: boot3 disparado rc=0

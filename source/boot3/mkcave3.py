@@ -12,6 +12,20 @@ STATE = B + 0xE7C7F00
 FMT = B + 0xE7BBA94            # formato dos buffers de tela do jogo: 28 SDR (8 bits), 24 HDR (10 bits)
 REG2, ALLOC, MAP, DMSIZE = B + 0x8f678e0, B + 0x8f669f0, B + 0x8f66a10, B + 0x8f66a00
 HOOK = B + 0x851e0d5
+HDR_TEST = os.environ.get('LPZ_CAVE_HDR', '0') == '1'   # teste HDR: acrescenta o 3o buffer tambem em HDR (gera cave_hdr.h)
+HDR1 = """movabs rcx, {FMT}
+movzx ecx, byte ptr [rcx]
+cmp ecx, 24
+jne sdr
+mov dword ptr [rax], 3
+jmp done
+sdr:
+"""
+HDR2 = """movabs rcx, {FMT}
+movzx ecx, byte ptr [rcx]
+cmp ecx, 24
+je done
+"""
 src = f"""
 .intel_syntax noprefix
 push rbp
@@ -29,14 +43,7 @@ je again
 cmp dword ptr [rax], 0
 jne done
 mov dword ptr [rax + 0x20], r8d
-movabs rcx, {FMT:#x}
-movzx ecx, byte ptr [rcx]
-cmp ecx, 24
-jne sdr
-mov dword ptr [rax], 3
-jmp done
-sdr:
-mov dword ptr [rax], 1
+{'' if HDR_TEST else HDR1.format(FMT=hex(FMT))}mov dword ptr [rax], 1
 movabs rax, {DMSIZE:#x}
 call rax
 xor edi, edi
@@ -82,11 +89,7 @@ mov dword ptr [rdx], 2
 jmp done
 again:
 inc dword ptr [rax + 0x24]
-movabs rcx, {FMT:#x}
-movzx ecx, byte ptr [rcx]
-cmp ecx, 24
-je done
-cmp dword ptr [rbp - 0x18], 0
+{'' if HDR_TEST else HDR2.format(FMT=hex(FMT))}cmp dword ptr [rbp - 0x18], 0
 jne done
 mov r8d, dword ptr [rbp - 0x28]
 cmp r8d, dword ptr [rax + 0x20]
@@ -125,7 +128,7 @@ hook = b'\xe8' + ((CAVE - (HOOK + 5)) & 0xffffffff).to_bytes(4, 'little')       
 assert len(code) <= 0x400, len(code)                                                     # espaco livre ate o fim da pagina
 old = open('cave_3buf.h').read()
 assert ('CAVE_CALL[5] = {%s}' % ','.join(str(x) for x in hook)) in old, 'chamada diferente da versao anterior'
-with open('cave.h', 'w', newline='\n') as f:
+with open('cave_hdr.h' if HDR_TEST else 'cave.h', 'w', newline='\n') as f:
     f.write('#define CAVE_ADDR %#xULL\n#define CAVE_STATE %#xULL\n#define CAVE_HOOK %#xULL\n' % (CAVE, STATE, HOOK))
     f.write('static const uint8_t CAVE_CODE[%d] = {%s};\n' % (len(code), ','.join(str(x) for x in code)))
     f.write('static const uint8_t CAVE_CALL[5] = {%s};\nstatic const uint8_t CAVE_ORIG[5] = {0xe8, 0x06, 0x98, 0xa4, 0x00};\n' % ','.join(str(x) for x in hook))
